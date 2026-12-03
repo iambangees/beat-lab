@@ -418,6 +418,14 @@ function buildUI() {
     o.textContent = p.label;
     sel.appendChild(o);
   });
+  // Sync the dropdown with whatever pattern is actually loaded (the
+  // default grid, or the auto-saved one) instead of always showing the
+  // first option.
+  const loadedRows = gridToRows(grid);
+  const match = Object.entries(PATTERNS).find(
+    ([, p]) => JSON.stringify(p.rows) === JSON.stringify(loadedRows)
+  );
+  if (match) sel.value = match[0];
   sel.addEventListener("change", () => {
     grid = rowsToGrid(PATTERNS[sel.value].rows);
     paintGrid();
