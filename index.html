@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Beat Lab — make a beat in your browser</title>
+<meta name="description" content="A pocket drum machine that runs entirely in your browser. Tap the pads, program a 16-step loop, add swing, record it and download your beat. No samples, no uploads, no account.">
+<meta name="theme-color" content="#101018">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta property="og:title" content="Beat Lab">
+<meta property="og:description" content="Tap the pads, program a loop, download your beat. A drum machine that lives in your browser.">
+<meta property="og:image" content="banner.png">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+  :root{
+    --bg:#101018; --panel:#1a1a28; --panel2:#23233a; --ink:#f2f2fa; --muted:#9a9ab5;
+    --accent:#ffb020; --line:#33334d;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;}
+  .wrap{max-width:880px;margin:0 auto;padding:20px 14px 8px;}
+  header{text-align:center;padding:10px 0 4px;}
+  h1{font-size:42px;margin:0;letter-spacing:.5px;}
+  h1 .lab{color:var(--accent);}
+  .tag{color:var(--muted);margin:6px 0 2px;font-size:16px;}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;
+    padding:16px;margin-top:16px;}
+  .panel h2{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);
+    margin:0 0 12px;}
+  /* Transport */
+  .transport{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;}
+  .tgroup{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+  button{font-family:inherit;cursor:pointer;}
+  #playBtn{background:var(--accent);color:#1a1200;border:none;font-weight:700;font-size:17px;
+    padding:12px 26px;border-radius:999px;min-width:132px;}
+  #playBtn:active{transform:scale(.97);}
+  #recBtn{background:var(--panel2);color:var(--ink);border:1px solid var(--line);
+    padding:11px 18px;border-radius:999px;font-size:15px;}
+  #recBtn.recording{background:#5c1a1a;border-color:#a33;color:#ffb3b3;}
+  #dlLink{display:none;background:#14532d;color:#bbf7d0;text-decoration:none;
+    padding:11px 18px;border-radius:999px;font-size:15px;font-weight:600;}
+  #clearBtn{background:transparent;color:var(--muted);border:1px solid var(--line);
+    padding:9px 14px;border-radius:999px;font-size:14px;}
+  select{background:var(--panel2);color:var(--ink);border:1px solid var(--line);
+    border-radius:10px;padding:9px 10px;font-size:15px;}
+  .slider{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted);}
+  .slider output{color:var(--ink);font-weight:700;min-width:44px;text-align:right;}
+  input[type=range]{accent-color:var(--accent);width:110px;}
+  /* Pads */
+  #pads{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;}
+  .pad{position:relative;border:none;border-radius:14px;padding:20px 8px 14px;min-height:84px;
+    background:linear-gradient(160deg,var(--c),#00000055),var(--panel2);
+    background-color:var(--c);color:#101018;text-align:left;
+    transition:transform .05s, filter .05s;touch-action:none;user-select:none;}
+  .pad .padname{display:block;font-weight:800;font-size:16px;color:#fff;
+    text-shadow:0 1px 3px rgba(0,0,0,.55);}
+  .pad .padkey{position:absolute;top:8px;right:10px;font-size:11px;font-weight:700;
+    color:#ffffffcc;border:1px solid #ffffff66;border-radius:5px;padding:1px 5px;}
+  .pad.hit{filter:brightness(1.55);transform:scale(.96);}
+  @media (max-width:560px){ #pads{grid-template-columns:repeat(2,1fr);} }
+  /* Sequencer */
+  .seqscroll{overflow-x:auto;padding-bottom:6px;}
+  .seq{min-width:640px;}
+  #stepnums{display:grid;grid-template-columns:74px repeat(16,1fr);gap:5px;margin-bottom:5px;}
+  .stepnum{text-align:center;font-size:11px;color:var(--muted);padding:2px 0;border-radius:5px;}
+  .stepnum.beat{color:var(--ink);font-weight:700;}
+  .stepnum.now{background:var(--accent);color:#1a1200;font-weight:800;}
+  #grid{display:grid;grid-template-columns:74px repeat(16,1fr);gap:5px;}
+  .rowlabel{display:flex;align-items:center;font-size:12.5px;font-weight:700;color:var(--c);
+    white-space:nowrap;overflow:hidden;}
+  .cell{height:30px;border-radius:7px;border:1px solid var(--line);background:var(--panel2);
+    padding:0;transition:filter .05s;}
+  .cell.beat{background:#2c2c47;}
+  .cell.on{background:var(--c);border-color:var(--c);}
+  .cell.now{filter:brightness(1.7);box-shadow:0 0 0 2px #ffffff55 inset;}
+  .hint{color:var(--muted);font-size:13.5px;line-height:1.55;margin-top:10px;}
+  .hint b{color:var(--ink);}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Beat <span class="lab">Lab</span></h1>
+    <p class="tag">A drum machine that lives in your browser. Every sound is synthesized live — no samples, no uploads.</p>
+  </header>
+
+  <section class="panel">
+    <div class="transport">
+      <div class="tgroup">
+        <button id="playBtn">▶ Play</button>
+        <button id="recBtn">⏺ Record</button>
+        <a id="dlLink" download="beat-lab.webm">⬇ Download beat</a>
+      </div>
+      <div class="tgroup">
+        <label class="slider">Tempo <input type="range" id="bpm" min="60" max="180" step="1"><output id="bpmVal"></output></label>
+        <label class="slider">Swing <input type="range" id="swing" min="0" max="50" step="1"><output id="swingVal"></output></label>
+      </div>
+      <div class="tgroup">
+        <label style="font-size:14px;color:var(--muted);">Pattern
+          <select id="preset"></select>
+        </label>
+        <button id="clearBtn">Clear</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Tap the pads</h2>
+    <div id="pads"></div>
+    <p class="hint">On a keyboard, pads are <b>A S D F G H J K</b> and <b>Space</b> starts/stops the loop.</p>
+  </section>
+
+  <section class="panel">
+    <h2>Program the loop — 16 steps</h2>
+    <div class="seqscroll">
+      <div class="seq">
+        <div id="stepnums"><div></div></div>
+        <div id="grid"></div>
+      </div>
+    </div>
+    <p class="hint">Tap squares to place hits; the loop plays them back. Your pattern, tempo and swing are
+    saved on this device automatically. <b>Record</b> captures whatever plays — start the loop first,
+    then stop the recording to get a download.</p>
+  </section>
+</div>
+
+<footer class="bangees-more" style="margin-top:44px;background:#081226;color:#e8eefc;padding:22px 16px 26px;text-align:center;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;"><div style="font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#8fb4ff;margin-bottom:10px;">More from Bangees</div><nav style="font-size:14.5px;line-height:2;"><a href="https://iambangees.github.io/agent-roll-call/" style="color:#cfe0ff;text-decoration:none;">Agent Roll Call</a> · <a href="https://iambangees.github.io/name-atlas/" style="color:#cfe0ff;text-decoration:none;">Name Atlas</a> · <a href="https://iambangees.github.io/naira-lens/" style="color:#cfe0ff;text-decoration:none;">Naira Lens</a> · <a href="https://iambangees.github.io/aeris/" style="color:#cfe0ff;text-decoration:none;">Aeris</a> · <a href="https://iambangees.github.io/memelab/" style="color:#cfe0ff;text-decoration:none;">MemeLab</a> · <a href="https://iambangees.github.io/vidgrab/" style="color:#cfe0ff;text-decoration:none;">VidGrab</a> · <a href="https://iambangees.github.io/pic-to-draw/" style="color:#cfe0ff;text-decoration:none;">PicToDraw</a> · <a href="https://iambangees.github.io/agent-cards/" style="color:#cfe0ff;text-decoration:none;">Agent Cards</a> · <a href="https://iambangees.github.io/claim-checker/" style="color:#cfe0ff;text-decoration:none;">Claim Checker</a> · <a href="https://iambangees.github.io/bet-diary/" style="color:#cfe0ff;text-decoration:none;">Bet Diary</a> · <a href="https://iambangees.github.io/qr-maker/" style="color:#cfe0ff;text-decoration:none;">QR Maker</a> · <a href="https://iambangees.github.io/scan-to-3d/" style="color:#cfe0ff;text-decoration:none;">Scan to 3D</a> · <a href="https://iambangees.github.io/share-fly/" style="color:#cfe0ff;text-decoration:none;">Share Fly</a> · <a href="https://iambangees.github.io/in-game-me/" style="color:#cfe0ff;text-decoration:none;">In-Game-Me</a> · <a href="https://iambangees.github.io/certified-signee/" style="color:#cfe0ff;text-decoration:none;">Certified Signee</a> · <a href="https://iambangees.github.io/show-picker/" style="color:#cfe0ff;text-decoration:none;">Show Picker</a> · <a href="https://iambangees.github.io/bangees-services/" style="color:#cfe0ff;text-decoration:none;">Bangees Services</a> · <a href="https://discaro.vercel.app" style="color:#cfe0ff;text-decoration:none;">Discaro</a></nav></footer>
+
+<script src="app.js"></script>
+<script>
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+  }
+</script>
+</body>
+</html>
