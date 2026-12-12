@@ -19,11 +19,11 @@
     --accent:#ffb020; --line:#33334d;
   }
   *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
-  body{margin:0;background:var(--bg);color:var(--ink);
+  body{margin:0;-webkit-text-size-adjust:100%;background:var(--bg);color:var(--ink);
     font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;}
-  .wrap{max-width:880px;margin:0 auto;padding:20px 14px 8px;}
+  .wrap{max-width:1040px;margin:0 auto;padding:20px 14px 8px;}
   header{text-align:center;padding:10px 0 4px;}
-  h1{font-size:42px;margin:0;letter-spacing:.5px;}
+  h1{font-size:clamp(34px,9vw,42px);margin:0;letter-spacing:.5px;}
   h1 .lab{color:var(--accent);}
   .tag{color:var(--muted);margin:6px 0 2px;font-size:16px;}
   .panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;
@@ -43,12 +43,12 @@
   #dlLink{display:none;background:#14532d;color:#bbf7d0;text-decoration:none;
     padding:11px 18px;border-radius:999px;font-size:15px;font-weight:600;}
   #clearBtn{background:transparent;color:var(--muted);border:1px solid var(--line);
-    padding:9px 14px;border-radius:999px;font-size:14px;}
+    padding:9px 14px;min-height:42px;border-radius:999px;font-size:14px;}
   select{background:var(--panel2);color:var(--ink);border:1px solid var(--line);
-    border-radius:10px;padding:9px 10px;font-size:15px;}
+    border-radius:10px;padding:9px 10px;font-size:16px;min-height:42px;}
   .slider{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted);}
   .slider output{color:var(--ink);font-weight:700;min-width:44px;text-align:right;}
-  input[type=range]{accent-color:var(--accent);width:110px;}
+  input[type=range]{accent-color:var(--accent);width:110px;height:32px;}
   /* Pads */
   #pads{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;}
   .pad{position:relative;border:none;border-radius:14px;padding:20px 8px 14px;min-height:84px;
@@ -78,6 +78,19 @@
   .cell.now{filter:brightness(1.7);box-shadow:0 0 0 2px #ffffff55 inset;}
   .hint{color:var(--muted);font-size:13.5px;line-height:1.55;margin-top:10px;}
   .hint b{color:var(--ink);}
+  /* Phones: the whole 16-step grid fits the screen, no sideways scroll */
+  @media (max-width:700px){
+    .wrap{padding:14px 10px 8px;}
+    .panel{padding:13px 11px;}
+    .seqscroll{overflow-x:visible;}
+    .seq{min-width:0;}
+    #stepnums,#grid{grid-template-columns:44px repeat(16,1fr);gap:3px;}
+    .stepnum{font-size:9px;padding:2px 0;}
+    .rowlabel{font-size:10.5px;white-space:normal;line-height:1.15;padding-right:2px;}
+    .cell{height:38px;border-radius:5px;}
+    .slider{flex:1 1 100%;}
+    .slider input[type=range]{flex:1;width:auto;min-width:0;}
+  }
 </style>
 </head>
 <body>
