@@ -1,6 +1,6 @@
 /* Beat Lab service worker — caches same-origin files only.
    Navigations are network-first so updates arrive promptly. */
-const VERSION = "beatlab-v5";
+const VERSION = "beatlab-v6";
 const CORE = ["./", "index.html", "app.js", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
 
 self.addEventListener("install", (e) => {
